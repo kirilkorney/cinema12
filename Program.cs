@@ -1,11 +1,9 @@
 ﻿using System;
 using System.Collections.Generic;
 
-// 1. Спочатку запуск програми (інструкції верхнього рівня)
 Cinema cinema = new Cinema();
 cinema.Run();
 
-// 2. А вже нижче пішли самі класи проєкту
 
 class Movie
 {
@@ -62,7 +60,17 @@ class Screening
         }
 
         int seat = Tickets.Count + 1;
-        Ticket ticket = new Ticket(Movie.Title, Hall.Number, seat, Time, customer);
+
+        Ticket ticket;
+        if (Hall.Number == 2)
+        {
+            ticket = new VipTicket(Movie.Title, Hall.Number, seat, Time, customer, "Безкоштовний попкорн");
+        }
+        else
+        {
+            ticket = new Ticket(Movie.Title, Hall.Number, seat, Time, customer);
+        }
+
         Tickets.Add(ticket);
 
         Console.WriteLine("Квиток успішно придбано!");
@@ -70,6 +78,30 @@ class Screening
 
         return true;
     }
+
+
+class VipTicket : Ticket
+{
+    public string Bonus { get; private set; }
+
+    public VipTicket(string movieTitle, int hallNumber, int seatNumber,
+        string time, Customer customer, string bonus)
+        : base(movieTitle, hallNumber, seatNumber, time, customer)
+    {
+        Bonus = bonus;
+    }
+
+    public override void ShowInfo()
+    {
+        Console.WriteLine("--- Ваш VIP-квиток ---");
+        Console.WriteLine($"Фільм: {MovieTitle}");
+        Console.WriteLine($"Час: {Time}");
+        Console.WriteLine($"Зал: {HallNumber}");
+        Console.WriteLine($"Місце: {SeatNumber}");
+        Console.WriteLine($"Покупець: {Customer.Name}");
+        Console.WriteLine($"Бонус: {Bonus}");
+    }
+}
 
     public void ShowInfo(int number)
     {
@@ -96,7 +128,7 @@ class Ticket
         Customer = customer;
     }
 
-    public void ShowInfo()
+    public virtual void ShowInfo()
     {
         Console.WriteLine("--- Ваш квиток ---");
         Console.WriteLine($"Фільм: {MovieTitle}");
@@ -106,6 +138,7 @@ class Ticket
         Console.WriteLine($"Покупець: {Customer.Name}");
     }
 }
+
 
 class Customer
 {
