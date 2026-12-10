@@ -7,9 +7,9 @@ cinema.Run();
 
 class Movie
 {
-    public string Title { get; set; }
-    public string Genre { get; set; }
-    public int Duration { get; set; }
+    public string Title { get; private set; }
+    public string Genre { get; private set; }
+    public int Duration { get; private set; }
 
     public Movie(string title, string genre, int duration)
     {
@@ -26,8 +26,8 @@ class Movie
 
 class CinemaHall
 {
-    public int Number { get; set; }
-    public int Capacity { get; set; }
+    public int Number { get; private set; }
+    public int Capacity { get; private set; }
 
     public CinemaHall(int number, int capacity)
     {
@@ -112,11 +112,11 @@ class VipTicket : Ticket
 }
 class Ticket
 {
-    public string MovieTitle { get; set; }
-    public int HallNumber { get; set; }
-    public int SeatNumber { get; set; }
-    public string Time { get; set; }
-    public Customer Customer { get; set; }
+    public string MovieTitle { get; protected set; }
+    public int HallNumber { get; protected set; }
+    public int SeatNumber { get; protected set; }
+    public string Time { get; protected set; }
+    public Customer Customer { get; protected set; }
 
     public Ticket(string movieTitle, int hallNumber, int seatNumber,
         string time, Customer customer)
@@ -137,6 +137,7 @@ class Ticket
         Console.WriteLine($"Місце: {SeatNumber}");
         Console.WriteLine($"Покупець: {Customer.Name}");
     }
+    
 }
 
 
