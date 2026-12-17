@@ -1,19 +1,76 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Text;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
 
-// Налаштування кодування для коректного відображення кирилиці
 Console.OutputEncoding = Encoding.UTF8;
 Console.InputEncoding = Encoding.UTF8;
 
-// 1. Запуск вбудованих тестів перед стартом програми
+// 1. Запуск вбудованих тестів перед стартом сервера
 CinemaTests.RunAll();
 
-// 2. Запуск основного додатку з логером у файл та консоль
+// 2. Ініціалізація логера та даних кінотеатру
 ILogger logger = new CompositeLogger(new ConsoleLogger(), new FileLogger("cinema_log.txt"));
 Cinema cinema = new Cinema(logger);
-cinema.Run();
+
+// 3. Налаштування веб-сервера
+var builder = WebApplication.CreateBuilder(args);
+var app = builder.Build();
+
+// Вмикаємо роздачу index.html із папки wwwroot
+app.UseDefaultFiles();
+app.UseStaticFiles();
+
+// API: GET — отримати список сеансів
+app.MapGet("/api/screenings", () =>
+{
+    var list = cinema.GetScreenings().Select(s => new
+    {
+        movieTitle = s.Movie.Title,
+        time = s.Time,
+        hallNumber = s.Hall.Number,
+        availableSeats = s.Hall.Capacity - s.Tickets.Count
+    });
+    return Results.Ok(list);
+});
+
+// API: POST — купити квиток
+app.MapPost("/api/buy", (BuyRequest req) =>
+{
+    try
+    {
+        var screenings = cinema.GetScreenings();
+        if (req.ScreeningIndex < 0 || req.ScreeningIndex >= screenings.Count)
+            return Results.BadRequest(new { error = "Неправильний номер сеансу." });
+
+        Customer customer = new Customer(req.CustomerName);
+        Ticket ticket = screenings[req.ScreeningIndex].SellTicket(customer);
+
+        return Results.Ok(new
+        {
+            type = ticket is VipTicket ? "VIP" : "Standard",
+            movieTitle = ticket.MovieTitle,
+            time = ticket.Time,
+            hallNumber = ticket.HallNumber,
+            seatNumber = ticket.SeatNumber,
+            customerName = ticket.Customer.Name,
+            bonus = ticket is VipTicket vip ? vip.Bonus : null
+        });
+    }
+    catch (ArgumentException ex)
+    {
+        return Results.BadRequest(new { error = ex.Message });
+    }
+    catch (SoldOutException ex)
+    {
+        return Results.BadRequest(new { error = ex.Message });
+    }
+});
+
+app.Run();
 
 #region Interfaces (Інтерфейси)
 
@@ -286,7 +343,7 @@ public class Cinema
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
         InitializeData();
     }
-
+public List<Screening> GetScreenings() => _screenings;
     private void InitializeData()
     {
         try
@@ -516,3 +573,5 @@ public static class CinemaTests
 }
 
 #endregion
+
+public record BuyRequest(int ScreeningIndex, string CustomerName);
